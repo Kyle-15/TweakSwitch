@@ -7,21 +7,24 @@ How to build and test is in [README.md](README.md). What's planned is in [ROADMA
 ## The short version
 
 1. Never compare a key or mouse button to a bare number.
-2. A change isn't done until the in-game test passes on all six Minecraft versions.
+2. A change isn't done until the in-game test passes on all seven Minecraft versions.
 3. Test what the player does with the input the player uses: a real click, not a shortcut around it.
 4. Don't edit files while a test run is going.
-5. A release needs its five jars attached and a "Which jar do I need?" heading in its notes.
+5. A release needs its six jars attached and a "Which jar do I need?" heading in its notes.
 6. Never upload the same jar to CurseForge twice.
 7. Say in the README and the Modrinth description whenever the mod starts going online for something new.
 8. Only "kyle" and "Kyle-15" appear in anything public.
 
-## One codebase, six Minecraft versions
+## One codebase, seven Minecraft versions
 
-TweakSwitch supports 1.21.9, 1.21.10, 1.21.11, 26.1, 26.2 and 26.3 from one set of sources, built once per version family. The versions differ in ways the compiler doesn't always catch.
+TweakSwitch supports 1.21.9, 1.21.10, 1.21.11, 26.1, 26.2, 26.3 and 26.4 from one set of sources, built once per version family. The versions differ in ways the compiler doesn't always catch.
 
 - **Input numbers differ between versions.** Minecraft 26.3 renumbered its keys and mouse buttons: its left mouse button is 1 and its right is 3, where every earlier version has 0 and 1, and the key numbers changed too. Always write `InputConstants.MOUSE_BUTTON_LEFT`, `InputConstants.KEY_DELETE` and so on. Each jar is compiled against its own version, so the constant is always right; a bare number is right on some versions and wrong on others.
   - *What happened:* 1.5.0 checked for "button 1" to mean right click. On 26.3 that is the left button, so every left click on a switch opened the right-click menu and no switch could be flipped with the mouse. It compiled and passed the test on every version. Fixed in 1.5.1.
-- **Calls whose names differ go in `src/compat/<version>/Compat.java`,** and drawing goes through `src/render/<family>/`. Shared code never calls a version-specific method directly. If a new game call is needed, check it exists under the same name on all six before using it in shared code; if not, add it to every `Compat.java`.
+- **Calls whose names differ go in `src/compat/<version>/Compat.java`,** and drawing goes through `src/render/<family>/`. Shared code never calls a version-specific method directly. If a new game call is needed, check it exists under the same name on all seven before using it in shared code; if not, add it to every `Compat.java`.
+- **26.4 gives widgets the mouse through the graphics object** (`graphics.mouseX()`), not as arguments, so it has its own drawing layer, `src/render/26.4`. Everything above that layer still gets `mouseX` and `mouseY` as before.
+- **Pictures go through `Compat.registerImage` and `Compat.releaseImage`.** 26.4 removed `DynamicTexture`, and its texture manager doesn't free a texture on release, so 26.4's `Compat` keeps and closes them itself. Registering hands the image over: read its size first.
+- **26.4 needs Loom 1.20 or newer, which needs Gradle 9.9.** Loom 1.19 stops with `NumberFormatException: "3-mojang"` when it reads 26.4's version file.
 - **1.21.9 and 1.21.10 call `Identifier` by its old name, `ResourceLocation`.** The build renames it in a generated copy of the sources. The rename is by whole word, so don't use `Identifier` as a variable or method name.
 - **1.21.x runs on Java 21, 26.x on Java 25.** Shared code can't use anything newer than Java 21. The mixin file's Java level follows each version (`JAVA_${java}`); a level above the running Java stops the game at start-up, which is what broke the first 1.21 jars.
 - **Mixins name game classes and methods by string** (`CreateWorldScreen$MoreTab`, `getDataPackSelectionSettings`, `tryApplyNewDataPacks`, the `uiState` field). The compiler can't check those. Only the in-game test, which opens Create World on each version, proves they still match.
@@ -40,7 +43,7 @@ All of these, or the version is half-supported:
 
 ## Testing
 
-- **Six versions, every time.** `caffeinate -i ./gradlew runClientGameTest -Pmc=<version>` for 1.21.9, 1.21.10, 1.21.11, 26.1, 26.2 and 26.3. Passing on 26.3 says nothing about 1.21.10, and the reverse.
+- **Seven versions, every time.** `caffeinate -i ./gradlew runClientGameTest -Pmc=<version>` for 1.21.9, 1.21.10, 1.21.11, 26.1, 26.2, 26.3 and 26.4 (on Linux, leave out `caffeinate -i`). Passing on 26.3 says nothing about 1.21.10, and the reverse.
 - **Test through the front door.** If a feature is used by clicking, the test clicks, with a real mouse press at a real position (`clickAt` in the test). Calling the method the click is supposed to reach, or pressing a button by reflection, checks the method and not the click. That is exactly how the 26.3 left-click bug got out.
 - **Look at the screenshots.** The test can pass while a label is cut off, a menu isn't drawn, or a panel covers the thing it describes. All three happened while building 1.5.0 and only the pictures showed it. Check the narrow ones too (`tweakswitch-small-*`); 427 GUI pixels wide is the default window, 320 the narrowest.
 - **Don't edit files during a test run, and run one at a time.** Each version compiles the sources as they are at that moment. A file saved mid-compile once produced a run with no test in it that still reported success, with 0 screenshots in 12 seconds. A pass with no screenshots is not a pass.
@@ -54,9 +57,9 @@ All of these, or the version is half-supported:
 Releasing is one step for the user ("push and release") and three uploads behind it: GitHub, Modrinth and CurseForge.
 
 1. Set `mod_version` in `gradle.properties`.
-2. All six in-game tests pass on the final code. If anything changed after a version passed, that version runs again.
-3. `./scripts/build-all.sh` builds the five jars into `build/release/`.
-4. Commit, push, then create the GitHub release **with the five jars attached in the same command**. Publishing the release starts the uploads, and they send the jars attached to it.
+2. All seven in-game tests pass on the final code. If anything changed after a version passed, that version runs again.
+3. `./scripts/build-all.sh` builds the six jars into `build/release/`.
+4. Commit, push, then create the GitHub release **with the six jars attached in the same command**. Publishing the release starts the uploads, and they send the jars attached to it.
 5. The release notes need the heading `### Which jar do I need?`. Everything above it becomes the changelog on Modrinth and CurseForge; everything from it down stays on GitHub.
 6. Watch the Publish run and read its output: one line per jar per site.
 

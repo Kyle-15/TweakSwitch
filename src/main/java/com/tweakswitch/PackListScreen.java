@@ -18,8 +18,6 @@ import com.tweakswitch.ui.ThemedButton;
 import com.tweakswitch.ui.Ui;
 import net.minecraft.client.gui.components.events.ContainerEventHandler;
 import net.minecraft.client.gui.components.events.GuiEventListener;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
-import net.minecraft.sounds.SoundEvents;
 import com.tweakswitch.render.BridgeScreen;
 import com.tweakswitch.render.Gfx;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -289,7 +287,7 @@ public abstract class PackListScreen extends BridgeScreen {
 		// Button numbers come from the game's own constants: 26.3 renumbered them (left is 1 there, not 0)
 		if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && this.hasPreviews() && (inside(this.previewButtonBounds, event.x(), event.y()) || inside(this.shiftHintBounds, event.x(), event.y()))) {
 			togglePreviews();
-			this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+			this.minecraft.getSoundManager().play(Compat.clickSound());
 			return true;
 		}
 		return super.mouseClicked(event, doubleClick);

@@ -3,6 +3,7 @@ package com.tweakswitch.ui;
 import java.util.function.BooleanSupplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
+import com.tweakswitch.compat.Compat;
 import com.tweakswitch.render.BridgePlainButton;
 import com.tweakswitch.render.Gfx;
 import net.minecraft.client.gui.components.Tooltip;
@@ -55,7 +56,7 @@ public class ThemedButton extends BridgePlainButton {
 		if (!this.active) {
 			fill = this.theme.off();
 			textColor = this.theme.muted();
-		} else if (this.isHoveredOrFocused()) {
+		} else if (Compat.highlighted(this)) {
 			fill = Draw.lighten(fill, 0.12F);
 		}
 		boolean highlight = this.active && this.highlighted.getAsBoolean();
@@ -67,7 +68,7 @@ public class ThemedButton extends BridgePlainButton {
 			Draw.roundRect(graphics, this.getX(), this.getY(), this.getWidth(), this.getHeight(), 3, fill);
 		} else {
 			Draw.roundRectOutlined(graphics, this.getX(), this.getY(), this.getWidth(), this.getHeight(), 3, fill,
-				highlight || this.isHoveredOrFocused() ? this.theme.accent() : this.theme.border());
+				highlight || Compat.highlighted(this) ? this.theme.accent() : this.theme.border());
 		}
 		if (this.isFocused()) {
 			// Keyboard focus: a white ring, visible on the accent-filled buttons too

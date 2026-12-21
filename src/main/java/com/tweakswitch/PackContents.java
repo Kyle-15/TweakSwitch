@@ -2,6 +2,7 @@ package com.tweakswitch;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.logging.LogUtils;
+import com.tweakswitch.compat.Compat;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 import java.io.IOException;
@@ -24,7 +25,6 @@ import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import org.jspecify.annotations.Nullable;
@@ -161,7 +161,7 @@ public final class PackContents {
 				List<Identifier> ids = new ArrayList<>();
 				for (NativeImage image : images) {
 					Identifier id = Identifier.fromNamespaceAndPath(TweakSwitch.MOD_ID, "pack_texture/" + NEXT_ID.incrementAndGet());
-					Minecraft.getInstance().getTextureManager().register(id, new DynamicTexture(id::toString, image));
+					Compat.registerImage(id, image, false);
 					ids.add(id);
 				}
 				TEXTURES.put(key, List.copyOf(ids));

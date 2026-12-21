@@ -40,7 +40,6 @@ import com.tweakswitch.ui.ThemedButton;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.toasts.SystemToast;
@@ -664,7 +663,7 @@ public class TweakSwitchScreen extends PackListScreen {
 				if (bytes != null) {
 					PACK_ICON_HASHES.put(id, HexFormat.of().formatHex(MessageDigest.getInstance("SHA-1").digest(bytes)));
 					Identifier location = Identifier.fromNamespaceAndPath(TweakSwitch.MOD_ID, "pack_icon/" + Integer.toHexString(id.hashCode()) + "_" + PACK_ICONS.size());
-					Minecraft.getInstance().getTextureManager().register(location, new DynamicTexture(location::toString, NativeImage.read(bytes)));
+					Compat.registerImage(location, NativeImage.read(bytes), false);
 					return location;
 				}
 			} catch (Exception e) {

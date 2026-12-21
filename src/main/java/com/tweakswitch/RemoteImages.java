@@ -21,7 +21,6 @@ import javax.imageio.ImageReader;
 import javax.imageio.metadata.IIOMetadata;
 import javax.imageio.stream.ImageInputStream;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -161,16 +160,18 @@ public final class RemoteImages {
 	private static void store(final String url, final List<RawFrame> raw, final boolean smooth) {
 		List<Frame> frames = new ArrayList<>();
 		int duration = 0;
+		// Read the size first: registering hands the image over, and some versions free it once it's on the GPU
+		NativeImage first = raw.get(0).image();
+		int width = first.getWidth();
+		int height = first.getHeight();
 		for (RawFrame frame : raw) {
 			Identifier id = Identifier.fromNamespaceAndPath(TweakSwitch.MOD_ID, "remote_image/" + NEXT_ID.incrementAndGet());
-			Minecraft.getInstance().getTextureManager().register(id,
-				// Previews are photos and screenshots, so they're scaled smoothly instead of Minecraft's blocky "nearest pixel"
-				smooth ? Compat.smoothTexture(id::toString, frame.image()) : new DynamicTexture(id::toString, frame.image()));
+			// Previews are photos and screenshots, so they're scaled smoothly instead of Minecraft's blocky "nearest pixel"
+			Compat.registerImage(id, frame.image(), smooth);
 			frames.add(new Frame(id, frame.delayMs()));
 			duration += frame.delayMs();
 		}
-		NativeImage first = raw.get(0).image();
-		IMAGES.put(url, new Image(List.copyOf(frames), first.getWidth(), first.getHeight(), duration));
+		IMAGES.put(url, new Image(List.copyOf(frames), width, height, duration));
 		evict(url);
 	}
 
@@ -184,7 +185,7 @@ public final class RemoteImages {
 				if (entry.getKey().equals(keep) || !entry.getValue().loaded()) {
 					continue;
 				}
-				entry.getValue().frames().forEach(frame -> Minecraft.getInstance().getTextureManager().release(frame.texture()));
+				entry.getValue().frames().forEach(frame -> Compat.releaseImage(frame.texture()));
 				total -= entry.getValue().pixels();
 				iterator.remove();
 			}

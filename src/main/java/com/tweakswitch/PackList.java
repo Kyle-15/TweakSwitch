@@ -1,5 +1,6 @@
 package com.tweakswitch;
 
+import com.tweakswitch.compat.Compat;
 import java.util.List;
 import com.tweakswitch.ui.Draw;
 import com.tweakswitch.ui.Theme;
@@ -111,7 +112,7 @@ public class PackList extends BridgeList<PackList.Entry> {
 		if (entry instanceof WidgetRow row) {
 			for (AbstractWidget widget : row.widgets) {
 				// Not isMouseOver: that ignores disabled widgets, like tiles for packs you already have, which still preview
-				if (widget.visible && mouseX >= widget.getX() && mouseX < widget.getRight() && mouseY >= widget.getY() && mouseY < widget.getBottom()) {
+				if (Compat.visible(widget) && mouseX >= widget.getX() && mouseX < widget.getRight() && mouseY >= widget.getY() && mouseY < widget.getBottom()) {
 					return widget;
 				}
 			}

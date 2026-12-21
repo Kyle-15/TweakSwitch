@@ -1,5 +1,6 @@
 package com.tweakswitch.ui;
 
+import com.tweakswitch.compat.Compat;
 import com.tweakswitch.PackListScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -54,7 +55,7 @@ public abstract class CardButton extends BridgeButton {
 	@Override
 	protected final void drawContents(final Gfx graphics, final int mouseX, final int mouseY, final float a) {
 		this.setTooltip(PackListScreen.previewsOn() ? null : this.plainTooltip);
-		this.draw(graphics, Minecraft.getInstance().font, this.isHoveredOrFocused() && this.active);
+		this.draw(graphics, Minecraft.getInstance().font, Compat.highlighted(this) && this.active);
 		if (this.isFocused()) {
 			// Keyboard focus: a white ring, since hover and "on" already use the accent color
 			Draw.ring(graphics, this.getX(), this.getY(), this.getWidth(), this.getHeight(), 3, 0xFFFFFFFF);

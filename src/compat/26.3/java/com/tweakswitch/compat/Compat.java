@@ -17,6 +17,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.toasts.ToastManager;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.resources.IoSupplier;
 import org.jspecify.annotations.Nullable;
@@ -65,6 +69,16 @@ public final class Compat {
 		};
 	}
 
+	/** Shows an image as a texture under {@code id}. The texture owns the image from here on. */
+	public static void registerImage(final Identifier id, final NativeImage image, final boolean smooth) {
+		Minecraft.getInstance().getTextureManager().register(id, smooth ? smoothTexture(id::toString, image) : new DynamicTexture(id::toString, image));
+	}
+
+	/** Frees a texture made by {@link #registerImage}. */
+	public static void releaseImage(final Identifier id) {
+		Minecraft.getInstance().getTextureManager().release(id);
+	}
+
 	/** A file at the root of a pack (like pack.png), or null if it has none. */
 	public static byte @Nullable [] readPackRoot(final Pack pack, final String file) throws Exception {
 		try (var resources = pack.openMetadata()) {
@@ -91,5 +105,20 @@ public final class Compat {
 	/** Re-lays out the screen after the GUI scale or window size changes. */
 	public static void resizeGui(final Minecraft minecraft) {
 		minecraft.resizeGui();
+	}
+
+	/** Whether a widget should look highlighted: hovered by the mouse, or focused from the keyboard. */
+	public static boolean highlighted(final AbstractWidget widget) {
+		return widget.isHoveredOrFocused();
+	}
+
+	/** Whether a widget is shown. */
+	public static boolean visible(final AbstractWidget widget) {
+		return widget.visible;
+	}
+
+	/** Vanilla's button click. */
+	public static SoundInstance clickSound() {
+		return SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F);
 	}
 }

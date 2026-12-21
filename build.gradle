@@ -7,7 +7,7 @@ plugins {
 // Which Minecraft version to build for: ./gradlew build -Pmc=26.2 (default: the newest). Each version's dependency
 // versions live in versions/<mc>.properties; the calls whose names differ between versions are in src/compat/<compat>,
 // and the drawing layer for that version family in src/render/<render>.
-def mc = providers.gradleProperty("mc").getOrElse("26.3")
+def mc = providers.gradleProperty("mc").getOrElse("26.4")
 def versionFile = file("versions/${mc}.properties")
 if (!versionFile.exists()) {
 	throw new GradleException("No versions/${mc}.properties; supported: " + file("versions").list().collect { it - ".properties" }.sort().join(", "))
