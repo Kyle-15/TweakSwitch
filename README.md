@@ -72,7 +72,7 @@ TweakSwitch goes online when you open its download or update screens, when you a
 - **Vanilla Tweaks** (vanillatweaks.net): loads the resource pack, data pack and crafting tweak lists and pictures, and asks the site to build each pack you download.
 - **Modrinth** (api.modrinth.com, cdn.modrinth.com): searches, previews and downloads, including data packs, and mods when you click Download Mods. The Updates screen sends the SHA-1 hashes of the pack files in your TweakSwitch folder so Modrinth can say which have newer versions.
 - **Start-up checks**, at most once a day, each with its own switch under ⚙ Settings:
-  - *Pack Update Reminder* sends the same SHA-1 hashes to Modrinth and tells you if any packs have updates.
+  - *Pack Update Reminder* sends the same SHA-1 hashes to Modrinth and tells you if any packs have updates. If a Vanilla Tweaks pack was made before your Minecraft version, it also loads the Vanilla Tweaks list to see if there's a newer copy.
   - *New Version Note* asks GitHub (api.github.com) for TweakSwitch's newest release number.
 
 If a site answers that it's busy or that you're asking too often, TweakSwitch waits as long as the site says (20 seconds at most) and tries again, up to three times.

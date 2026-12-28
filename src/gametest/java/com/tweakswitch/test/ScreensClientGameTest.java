@@ -462,10 +462,17 @@ public class ScreensClientGameTest implements FabricClientGameTest {
 		if (!sha1(packs.resolve("MR - Fresh Animations.zip")).equals(oldSha1)) {
 			throw new AssertionError("Older Fresh Animations didn't install cleanly");
 		}
-		// The start-up reminder counts the same update
+		// And make a Vanilla Tweaks pack look like it was downloaded for an older Minecraft
+		Path oldTweak = vanillaTweaksPack();
+		if (VanillaTweaks.isOutdated(oldTweak)) {
+			throw new AssertionError("A fresh Vanilla Tweaks download should be right for this Minecraft");
+		}
+		makeOutdated(oldTweak);
+		// The start-up reminder counts both
 		try {
-			if (StartupCheck.countPackUpdates() < 1) {
-				throw new AssertionError("The start-up check should find the Fresh Animations update");
+			int updates = StartupCheck.countPackUpdates();
+			if (updates != 2) {
+				throw new AssertionError("The start-up check should find Fresh Animations and " + oldTweak.getFileName() + ", but found " + updates);
 			}
 		} catch (AssertionError e) {
 			throw e;
@@ -489,17 +496,15 @@ public class ScreensClientGameTest implements FabricClientGameTest {
 		if (!sha1(packs.resolve("MR - Fresh Animations.zip")).equals(newSha1)) {
 			throw new AssertionError("Fresh Animations wasn't updated to the newest version");
 		}
+		if (VanillaTweaks.isOutdated(oldTweak)) {
+			throw new AssertionError(oldTweak.getFileName() + " wasn't picked and downloaded again");
+		}
 		context.clickScreenButton("gui.done");
 		context.waitForScreen(TweakSwitchScreen.class);
 
 		// Switch one on and apply it: the pack should be selected and resources reloaded
 		// Whichever Vanilla Tweaks pack was downloaded: their categories list different packs on different game versions
-		String packId;
-		try (java.util.stream.Stream<Path> files = Files.list(TweakSwitch.packsDir())) {
-			packId = "tweakswitch/" + files.map(file -> file.getFileName().toString()).filter(name -> name.startsWith("VT - ")).sorted().findFirst().orElseThrow();
-		} catch (IOException e) {
-			throw new RuntimeException(e);
-		}
+		String packId = "tweakswitch/" + vanillaTweaksPack().getFileName();
 		context.runOnClient(minecraft -> {
 			Map<String, Boolean> pending = (Map<String, Boolean>) field(TweakSwitchScreen.class, Compat.screen(minecraft), "pending");
 			pending.put(packId, true);
@@ -1234,6 +1239,31 @@ public class ScreensClientGameTest implements FabricClientGameTest {
 			WebClient.download(URI.create(file.get("url").getAsString()), target);
 			return file.getAsJsonObject("hashes").get("sha1").getAsString();
 		} catch (Exception e) {
+			throw new RuntimeException(e);
+		}
+	}
+
+	/** The first Vanilla Tweaks pack in the folder. */
+	private static Path vanillaTweaksPack() {
+		try (java.util.stream.Stream<Path> files = Files.list(TweakSwitch.packsDir())) {
+			return files.filter(file -> file.getFileName().toString().startsWith("VT - ")).sorted().findFirst().orElseThrow();
+		} catch (IOException e) {
+			throw new RuntimeException(e);
+		}
+	}
+
+	/** Rewrites the pack's supported formats to one older than any Minecraft TweakSwitch runs on. */
+	private static void makeOutdated(final Path zip) {
+		try (java.nio.file.FileSystem fs = java.nio.file.FileSystems.newFileSystem(zip)) {
+			Path mcmeta = fs.getPath("pack.mcmeta");
+			JsonObject meta = JsonParser.parseString(Files.readString(mcmeta)).getAsJsonObject();
+			JsonObject pack = meta.getAsJsonObject("pack");
+			pack.remove("pack_format");
+			pack.remove("supported_formats");
+			pack.addProperty("min_format", 65);
+			pack.addProperty("max_format", 65);
+			Files.writeString(mcmeta, meta.toString());
+		} catch (IOException e) {
 			throw new RuntimeException(e);
 		}
 	}

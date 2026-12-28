@@ -21,7 +21,8 @@ import org.slf4j.Logger;
 
 /**
  * Checks every pack in the TweakSwitch folder for a newer version and updates the picked ones. Modrinth packs are found by
- * file hash, so this works for zips dropped in by hand too. Vanilla Tweaks has no versions, so those can only be fetched again.
+ * file hash, so this works for zips dropped in by hand too. Vanilla Tweaks has no versions: packs built before this Minecraft
+ * version count as updates, and the rest can only be fetched again.
  */
 public class UpdatesScreen extends DownloadScreen<UpdatesScreen.Item> {
 	/** Updates replace packs you already have, so their switches stay as they were. */
@@ -39,7 +40,7 @@ public class UpdatesScreen extends DownloadScreen<UpdatesScreen.Item> {
 	}
 
 	/**
-	 * @param latest   the newest Modrinth version for this game version, if any
+	 * @param latest   the newest Modrinth version for this game version, if any; null for Vanilla Tweaks updates
 	 * @param vanillaTweaks the matching Vanilla Tweaks pack, for fetching it again
 	 */
 	public record Item(
@@ -135,13 +136,13 @@ public class UpdatesScreen extends DownloadScreen<UpdatesScreen.Item> {
 				continue;
 			}
 
-			boolean fromVanillaTweaks = entry != null ? PackIndex.VANILLA_TWEAKS.equals(entry.source()) : fileName.startsWith(VanillaTweaks.FILE_PREFIX);
-			if (fromVanillaTweaks) {
+			if (VanillaTweaks.isDownload(entry, fileName)) {
 				if (vanillaTweaks == null) {
 					vanillaTweaks = VanillaTweaks.fetchPacks();
 				}
-				VanillaTweaks.VtPack match = findVanillaTweaksPack(vanillaTweaks, entry, fileName);
-				items.add(new Item(fileName, title, match != null ? Status.VANILLA_TWEAKS : Status.UNKNOWN, null, null, match, entry));
+				VanillaTweaks.VtPack match = VanillaTweaks.find(vanillaTweaks, entry, fileName);
+				Status status = match == null ? Status.UNKNOWN : VanillaTweaks.isOutdated(file.getValue()) ? Status.UPDATE : Status.VANILLA_TWEAKS;
+				items.add(new Item(fileName, title, status, null, null, match, entry));
 				continue;
 			}
 
@@ -149,16 +150,6 @@ public class UpdatesScreen extends DownloadScreen<UpdatesScreen.Item> {
 		}
 		items.sort((a, b) -> a.title().compareToIgnoreCase(b.title()));
 		return items;
-	}
-
-	/** By the id saved when it was downloaded, or else by the name in its file name. */
-	private static VanillaTweaks.@Nullable VtPack findVanillaTweaksPack(final Collection<VanillaTweaks.VtPack> packs, final PackIndex.@Nullable Entry entry, final String fileName) {
-		for (VanillaTweaks.VtPack pack : packs) {
-			if (entry != null && pack.id().equals(entry.id()) || pack.fileName().equals(fileName)) {
-				return pack;
-			}
-		}
-		return null;
 	}
 
 	private static String displayTitle(final String fileName) {
@@ -269,7 +260,9 @@ public class UpdatesScreen extends DownloadScreen<UpdatesScreen.Item> {
 	@Override
 	protected Component details(final Item item) {
 		return switch (item.status()) {
-			case UPDATE -> Component.translatable("tweakswitch.updates.detail.update", item.installedVersion(), item.latest() != null ? item.latest().number() : "?");
+			case UPDATE -> item.vanillaTweaks() != null
+				? Component.translatable("tweakswitch.updates.detail.vanillaTweaksOld", VanillaTweaks.siteVersion())
+				: Component.translatable("tweakswitch.updates.detail.update", item.installedVersion(), item.latest() != null ? item.latest().number() : "?");
 			case VANILLA_TWEAKS -> Component.translatable("tweakswitch.updates.detail.vanillaTweaks");
 			case UP_TO_DATE -> Component.translatable("tweakswitch.updates.detail.upToDate", item.installedVersion());
 			case NO_VERSION -> Component.translatable("tweakswitch.updates.detail.noVersion", item.installedVersion(), Modrinth.gameVersion());

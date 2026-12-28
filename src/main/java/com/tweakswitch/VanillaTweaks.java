@@ -17,11 +17,13 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.minecraft.SharedConstants;
+import net.minecraft.server.packs.PackType;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -278,6 +280,55 @@ public final class VanillaTweaks {
 		} finally {
 			Files.deleteIfExists(temp);
 		}
+	}
+
+	/** The listed pack a downloaded file came from: by the id saved when it was downloaded, or else by its file name. */
+	public static @Nullable VtPack find(final Collection<VtPack> packs, final PackIndex.@Nullable Entry entry, final String fileName) {
+		for (VtPack pack : packs) {
+			if (entry != null && pack.id().equals(entry.id()) || pack.fileName().equals(fileName)) {
+				return pack;
+			}
+		}
+		return null;
+	}
+
+	/** Whether a file in the TweakSwitch folder is a Vanilla Tweaks download. */
+	public static boolean isDownload(final PackIndex.@Nullable Entry entry, final String fileName) {
+		return entry != null ? PackIndex.VANILLA_TWEAKS.equals(entry.source()) : fileName.startsWith(FILE_PREFIX);
+	}
+
+	/**
+	 * Whether a downloaded pack was built before this Minecraft version. Vanilla Tweaks packs have no version numbers, but
+	 * each says the newest resource format it supports, and the site raises that for every Minecraft it adds.
+	 */
+	public static boolean isOutdated(final Path zip) {
+		try (FileSystem fs = FileSystems.newFileSystem(zip)) {
+			JsonObject meta = JsonParser.parseString(Files.readString(fs.getPath("pack.mcmeta"))).getAsJsonObject();
+			int newest = newestFormat(meta.getAsJsonObject("pack"));
+			return newest >= 0 && newest < SharedConstants.getCurrentVersion().packVersion(PackType.CLIENT_RESOURCES).major();
+		} catch (Exception e) {
+			// A damaged zip has its own message and re-download button
+			return false;
+		}
+	}
+
+	/**
+	 * The newest resource format a pack.mcmeta's "pack" section supports, without its minor part, or -1 if it doesn't say.
+	 * "max_format" is a number or [major, minor]; packs from before it have "supported_formats" or only "pack_format".
+	 */
+	static int newestFormat(final JsonObject pack) {
+		if (pack.has("max_format")) {
+			JsonElement max = pack.get("max_format");
+			return max.isJsonArray() ? max.getAsJsonArray().get(0).getAsInt() : max.getAsInt();
+		}
+		if (pack.has("supported_formats")) {
+			JsonElement supported = pack.get("supported_formats");
+			if (supported.isJsonObject()) {
+				return supported.getAsJsonObject().get("max_inclusive").getAsInt();
+			}
+			return supported.isJsonArray() ? supported.getAsJsonArray().get(supported.getAsJsonArray().size() - 1).getAsInt() : supported.getAsInt();
+		}
+		return pack.has("pack_format") ? pack.get("pack_format").getAsInt() : -1;
 	}
 
 	/** Replaces the zip with the first zip inside it. */

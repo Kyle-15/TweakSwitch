@@ -4,11 +4,13 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
 import com.tweakswitch.compat.Compat;
+import java.io.IOException;
 import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Stream;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
@@ -19,7 +21,7 @@ import org.slf4j.Logger;
 
 /**
  * The two checks TweakSwitch makes on its own, at most once a day, when the title screen first shows: whether a newer
- * TweakSwitch is out, and whether any of your Modrinth packs have updates. Each can be switched off in Settings.
+ * TweakSwitch is out, and whether any of your packs have updates. Each can be switched off in Settings.
  */
 public final class StartupCheck {
 	private static final Logger LOGGER = LogUtils.getLogger();
@@ -139,9 +141,14 @@ public final class StartupCheck {
 		});
 	}
 
-	/** How many pack zips in the TweakSwitch folder have a newer version on Modrinth for this Minecraft version. */
+	/**
+	 * How many pack zips in the TweakSwitch folder have an update for this Minecraft version: a newer version on Modrinth, or
+	 * a Vanilla Tweaks pack built before this Minecraft. The Updates screen lists the same ones.
+	 */
 	public static int countPackUpdates() throws Exception {
 		List<String> hashes = new ArrayList<>();
+		List<String> outdated = new ArrayList<>();
+		Map<String, PackIndex.Entry> index = PackIndex.load();
 		Path folder = TweakSwitch.packsDir();
 		if (!Files.isDirectory(folder)) {
 			return 0;
@@ -149,13 +156,17 @@ public final class StartupCheck {
 		try (Stream<Path> files = Files.list(folder)) {
 			for (Path zip : files.filter(file -> Files.isRegularFile(file) && file.getFileName().toString().endsWith(".zip")).toList()) {
 				hashes.add(Modrinth.sha1(zip));
+				String name = zip.getFileName().toString();
+				if (VanillaTweaks.isDownload(index.get(name), name) && VanillaTweaks.isOutdated(zip)) {
+					outdated.add(name);
+				}
 			}
 		}
 		if (hashes.isEmpty()) {
 			return 0;
 		}
 		Modrinth.UpdateCheck check = Modrinth.checkUpdates(hashes);
-		int updates = 0;
+		int updates = outdated.isEmpty() ? 0 : countListed(outdated, index);
 		for (String hash : hashes) {
 			Modrinth.Version latest = check.latest().get(hash);
 			if (check.current().containsKey(hash) && latest != null && !latest.sha1().equalsIgnoreCase(hash)) {
@@ -163,5 +174,16 @@ public final class StartupCheck {
 			}
 		}
 		return updates;
+	}
+
+	/** How many of these Vanilla Tweaks files the site still lists. None if it can't be reached, or has no list for this Minecraft yet. */
+	private static int countListed(final List<String> fileNames, final Map<String, PackIndex.Entry> index) throws InterruptedException {
+		try {
+			List<VanillaTweaks.VtPack> packs = VanillaTweaks.fetchPacks();
+			return (int) fileNames.stream().filter(name -> VanillaTweaks.find(packs, index.get(name), name) != null).count();
+		} catch (IOException | RuntimeException e) {
+			LOGGER.debug("Couldn't read the Vanilla Tweaks list", e);
+			return 0;
+		}
 	}
 }

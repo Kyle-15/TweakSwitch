@@ -19,6 +19,7 @@ Ideas for future versions, roughly in the order they'd help most. Tick them off 
 
 ## Done
 
+- [x] **Vanilla Tweaks packs from an older Minecraft count as updates:** ticked on the Updates screen and included in the start-up reminder (1.6.1)
 - [x] **Minecraft 26.4 and 26.4.1:** one jar for both, with its own drawing layer and picture code (1.6.0)
 - [x] **Uploads to Modrinth and CurseForge** when a GitHub release is published, from the jars attached to it. Descriptions and gallery pictures are still set by hand (1.5.0)
 - [x] **Previews on by default,** so the hover info (what a pack does, what it clashes with) shows without knowing about Shift. Anyone upgrading gets them switched on once; turning them off after that sticks (1.5.0)

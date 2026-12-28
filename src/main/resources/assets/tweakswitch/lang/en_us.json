@@ -84,6 +84,7 @@
 	"tweakswitch.updates.group.unknown": "Can't check",
 	"tweakswitch.updates.detail.update": "Installed: %s\nNewest: %s",
 	"tweakswitch.updates.detail.vanillaTweaks": "Vanilla Tweaks packs don't have version numbers. Pick it to download it again and get any changes since you downloaded it.",
+	"tweakswitch.updates.detail.vanillaTweaksOld": "Your copy was made before Minecraft %s, so parts of it may not work. Vanilla Tweaks has a newer one.",
 	"tweakswitch.updates.detail.upToDate": "You have the newest version (%s).",
 	"tweakswitch.updates.detail.noVersion": "Installed: %s. Modrinth has no version of this pack for Minecraft %s.",
 	"tweakswitch.updates.detail.unknown": "This file isn't on Modrinth or Vanilla Tweaks, so it can't be checked for updates.",

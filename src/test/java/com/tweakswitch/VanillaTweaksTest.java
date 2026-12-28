@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.google.gson.JsonParser;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -72,6 +73,22 @@ class VanillaTweaksTest {
 	void combinedZipListsTolerateWindowsLineEndingsAndCategoryHeadings() {
 		String list = "Vanilla Tweaks Resource Pack\r\nVersion: 1.21\r\nPacks:\r\n\r\nAesthetic:\r\n    CherryPicking\r\nTerrain:\r\n    BushyLeaves\r\n    CherryPicking\r\n";
 		assertEquals(List.of("CherryPicking", "BushyLeaves"), VanillaTweaks.parseSelectedPacks(list));
+	}
+
+	private static int newestFormat(final String pack) {
+		return VanillaTweaks.newestFormat(JsonParser.parseString(pack).getAsJsonObject());
+	}
+
+	@Test
+	void readsTheNewestFormatHoweverThePackWritesIt() {
+		assertEquals(97, newestFormat("{\"min_format\": 84, \"max_format\": 97}"));
+		assertEquals(97, newestFormat("{\"min_format\": 84, \"max_format\": [97, 1]}"));
+		// The 1.21 downloads carry the old fields as well; max_format wins
+		assertEquals(75, newestFormat("{\"pack_format\": 34, \"max_format\": 75, \"supported_formats\": {\"min_inclusive\": 34, \"max_inclusive\": 64}}"));
+		assertEquals(64, newestFormat("{\"pack_format\": 34, \"supported_formats\": {\"min_inclusive\": 34, \"max_inclusive\": 64}}"));
+		assertEquals(46, newestFormat("{\"pack_format\": 34, \"supported_formats\": [34, 46]}"));
+		assertEquals(34, newestFormat("{\"pack_format\": 34}"));
+		assertEquals(-1, newestFormat("{}"));
 	}
 
 	@Test
